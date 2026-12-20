@@ -1,196 +1,114 @@
-# Refyne Demo
-A browser extension prototype demonstrating core functionalities of browser-based automation and interaction through background scripts, content scripts, and popup interfaces.
+# Refyne
 
-## Overview
-Refyne Demo showcases the fundamental architecture of browser extensions, illustrating how extensions can interact with web pages, manage background processes, and provide intuitive user interfaces. This project serves as an educational foundation for understanding extension development and can be extended for production-level applications.
+**Refyne** is a Manifest V3 browser extension that helps improve everyday writing directly in web pages. It offers writing suggestions, text analysis, page summarization, text expansion, and text-to-speech controls, with offline fallback support.
 
-## Architecture
-```mermaid
-graph TB
-    A[Browser Extension] --> B[Background Script]
-    A --> C[Content Script]
-    A --> D[Popup Interface]
-    
-    B --> E[Browser Events]
-    B --> F[Extension Lifecycle]
-    
-    C --> G[Page Interaction]
-    C --> H[DOM Manipulation]
-    
-    D --> I[User Controls]
-    D --> J[Quick Actions]
-    
-    E --> K[Tab Management]
-    F --> L[Service Worker]
-    G --> M[Element Selection]
-    H --> N[Content Modification]
-    I --> O[Feature Triggers]
-    J --> P[Settings]
-
-```
 ## Features
-Background Script Management - Handles browser events and extension lifecycle
-Content Script Integration - Enables direct interaction with web page elements
-Popup Interface - Provides quick access to extension features through an intuitive UI
-Modular Architecture - Organized JavaScript structure for enhanced maintainability
-Lightweight Design - Fast performance with minimal resource overhead
-Extensible Framework - Easy to modify and adapt for custom use cases
+
+- **Writing suggestions:** Get suggestions while typing in supported text fields and editable areas.
+- **Writing styles:** Choose a tone such as Professional, Casual, Academic, Creative, Concise, Persuasive, or Empathetic.
+- **Writing insights:** View details such as word and sentence counts, estimated reading time, tone indicators, readability, and writing tips.
+- **Page summarization:** Summarize the main content of the current webpage.
+- **Offline fallback:** Use built-in spelling and grammar checks and extractive page summaries when the browser AI features are unavailable.
+- **Text expander:** Expand common shortcuts and define custom shortcut-to-text replacements.
+- **Text-to-speech:** Listen to text using the browser's speech synthesis support.
+- **Quick actions:** Select text and use the Refyne context-menu actions to check it or view writing insights.
+- **Usage statistics and controls:** Enable or disable Refyne and view correction-related counters in the popup.
+
+> AI-powered features depend on browser support and availability. Refyne falls back to its local rule-based functionality where supported AI features are unavailable; offline suggestions are more limited than AI rewriting.
+
+## Built With
+
+- JavaScript
+- HTML and CSS
+- Chrome Extensions API (Manifest V3)
+- Chrome Storage API
+- Browser AI APIs, where available
+- Web Speech API for text-to-speech
 
 ## Project Structure
+
 ```text
-Refyne-Demo/
-│
-├── manifest.json          # Extension manifest configuration
-├── background.js          # Background script handling browser events
-├── content.js             # Content script for page interaction
-├── popup.html             # Popup UI structure
-├── popup.js               # Popup functionality and logic
-├── components/            # Additional UI or logic components
-├── icons/                 # Extension icons and assets
-└── test.html              # Demo/test page for development
+Refyne/
+├── background.js
+├── content.js
+├── manifest.json
+├── popup.html
+├── popup.js
+├── components/
+│   ├── ai-engine.js
+│   ├── text-analyzer.js
+│   └── tooltip-manager.js
+├── icons/
+│   └── pen.png
+└── test.html
 ```
-## Installation
-### Prerequisites
-Chrome, Edge, Brave, or any Chromium-based browser
-Basic understanding of browser extension development (optional)
 
-## Steps
-1-Clone the repository:
+## Install Locally
 
-git clone https://github.com/BitGladiator/Refyne-Demo.git
-cd Refyne-Demo
+Refyne is currently provided as source code on GitHub. You can load it into a Chromium-based browser using Developer Mode.
 
-2-Open your browser's extension management page:
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Mamathagorla/Refyne.git
+   cd Refyne
+   ```
 
-Chrome: Navigate to chrome://extensions/
-Edge: Navigate to edge://extensions/
-Brave: Navigate to brave://extensions/
+2. Open your browser's extensions page:
+   - Chrome: `chrome://extensions`
+   - Edge: `edge://extensions`
+   - Brave: `brave://extensions`
 
-3-Enable Developer Mode:
+3. Turn on **Developer mode**.
 
-Toggle the "Developer mode" switch in the top-right corner
+4. Select **Load unpacked**.
 
-4-Load the extension:
+5. Choose the cloned `Refyne` project folder (the folder containing `manifest.json`).
 
-Click "Load unpacked"
-Select the Refyne-Demo folder from your file system
+6. Pin the Refyne icon to your toolbar, open a webpage, and try the writing tools.
 
-5-Verify installation:
+## How to Use
 
-The extension icon should appear in your browser toolbar
-You may need to pin it for easier access
-
-## Usage
-### Basic Operations
-### Access the Extension:
-
-Click the Refyne Demo icon in your browser toolbar
-The popup interface will display available features
-
-### Page Interaction:
-
-Navigate to any web page
-The content script will automatically inject and enable page-level interactions
-Use the popup controls to trigger specific actions
-
-### Background Operations:
-
-Background processes run continuously while the extension is active
-Monitor browser console for debugging information
-## Testing
-Use the included test.html file to experiment with extension features in a controlled environment:
-
-#Open test.html in your browser
-#Ensure the extension is loaded and active
+1. Open a webpage and type in a supported text field or editable area.
+2. When Refyne offers a suggestion, review it before applying it.
+3. Open the Refyne toolbar popup to manage the extension, text expander, and text-to-speech settings.
+4. Use **Summarize This Page** to generate a summary of the active webpage.
+5. Select text on a webpage and right-click to access Refyne's writing check and insights actions.
 
 ## Development
-### Extension Workflow
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant P as Popup
-    participant B as Background
-    participant C as Content Script
-    participant W as Web Page
-    
-    U->>P: Click Extension Icon
-    P->>B: Send Message
-    B->>C: Execute Script
-    C->>W: Modify DOM
-    W->>C: Return Result
-    C->>B: Send Response
-    B->>P: Update UI
-    P->>U: Display Result
-```
 
-### Extending Functionality
-### Adding New Features:
+After changing the extension's source code:
 
-Create new components in the components/ directory
-Update manifest.json to include required permissions
-Modify background.js or content.js to implement new logic
-### Modifying the Popup:
+1. Open `chrome://extensions`.
+2. Find Refyne.
+3. Click the **Reload** icon.
+4. Refresh the webpage you are testing.
 
-Edit popup.html for UI structure changes
-Update popup.js for new interactive functionality
-Style changes can be applied through linked CSS files
-Working with Permissions:
+For debugging:
+- **Background service worker:** Open the service worker inspection link on the Refyne card in the extensions page.
+- **Content script:** Open the webpage's Developer Tools console.
+- **Popup:** Right-click the Refyne toolbar icon and choose **Inspect popup**.
 
-Review and update permissions in manifest.json
-Ensure minimal permissions are requested for security best practices
-## Reloading Changes
-After making modifications:
+## Permissions
 
-Navigate to chrome://extensions/
-Locate the Refyne Demo extension card
-Click the reload icon (circular arrow)
-Test your changes in a new or refreshed tab
-## Debugging
-Background Script: Check the browser's extension console
-Content Script: Use the web page's developer console
-Popup: Right-click the extension icon and select "Inspect popup"
-## Technical Details
-### Manifest Version
-This extension uses Manifest V3, the latest standard for Chrome extensions, which provides:
+The extension requests the following permissions in `manifest.json`:
 
-Enhanced security and privacy controls
-Improved performance through service workers
-Better resource management
-### Browser Compatibility
-Chrome: Version 88+
-Edge: Version 88+
-Brave: Version 1.20+
-Other Chromium-based browsers with Manifest V3 support
-### Core Components
-| Component        | Purpose                                   | File(s)                  |
-|------------------|-------------------------------------------|--------------------------|
-| Background Script| Handles extension lifecycle and browser events | background.js            |
-| Content Script   | Interacts with web page content           | content.js               |
-| Popup UI         | Provides user interface for extension controls | popup.html, popup.js     |
-| Manifest         | Defines extension configuration and permissions | manifest.json            |
+- `storage` — save extension settings and usage counters.
+- `activeTab` — interact with the active tab for extension actions.
+- `contextMenus` — add Refyne actions to the page selection context menu.
+- Host access to `<all_urls>` — run the content script on webpages so writing assistance and page summarization can work across sites.
+
+Review the manifest and source code before installing if you want to understand the access being requested.
+
+## Current Distribution
+
+- **Source code:** [GitHub – Mamathagorla/Refyne](https://github.com/Mamathagorla/Refyne)
+- **Installation:** Load unpacked using the steps above.
+- **Chrome Web Store:** Not published at this time.
 
 ## Contributing
-Contributions are welcome. To contribute:
 
-Fork the repository
-Create a feature branch (git checkout -b feature/improvement)
-Commit your changes (git commit -am 'Add new feature')
-Push to the branch (git push origin feature/improvement)
-Open a Pull Request
-Please ensure your code follows consistent formatting and includes appropriate comments.
+Suggestions and improvements are welcome. Feel free to open an issue or submit a pull request.
 
 ## License
-This project is provided for demonstration and educational purposes. If you plan to distribute or adapt this extension, please add an appropriate open-source license such as:
 
-MIT License
-Apache 2.0 License
-GPL v3 License
-## Support
-For issues, questions, or suggestions:
-
-Open an issue on the GitHub repository
-Review existing documentation and code comments
-Check browser extension development guides for general questions
-## Acknowledgments
-This project serves as a learning resource for browser extension development. It demonstrates best practices for extension architecture while remaining accessible for developers at all skill levels.
-
+No license file is currently included in this repository. Unless a license is added, the source code should not be assumed to be available for reuse under an open-source license.
