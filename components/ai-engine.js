@@ -441,6 +441,7 @@ class AIEngine {
       console.log("Creating Chrome Prompt API session...");
       this.promptSession = await LanguageModel.create({
         ...this.promptOptions,
+        outputLanguage: "en",
         monitor: (monitor) => {
           monitor.addEventListener("downloadprogress", (event) => {
             console.log("AI model download:", Math.round(event.loaded * 100) + "%");
