@@ -217,28 +217,11 @@ document.addEventListener("DOMContentLoaded", async function () {
       console.log("Could not get AI status from content script:", error);
     }
     
-    const hasAISupport = await checkSystemAISupport();
-    if (hasAISupport) {
-      updateStatus("available", "AI Model Ready", "ai");
-    } else {
-      updateStatus("unavailable", "AI Not Supported - Using Offline Mode", "offline");
-    }
-  }
-
-  async function checkSystemAISupport() {
-    const chromeVersion = navigator.userAgent.match(/Chrome\/([0-9]+)/)?.[1];
-    if (!chromeVersion || parseInt(chromeVersion) < 137) {
-      return false;
-    }
-    
-    const userAgent = navigator.userAgent;
-    const isSupportedOS =
-      userAgent.includes("Windows") ||
-      userAgent.includes("Mac OS") ||
-      userAgent.includes("Linux") ||
-      userAgent.includes("CrOS");
-
-    return isSupportedOS;
+    updateStatus(
+      "unavailable",
+      "AI Status Unavailable - Using Offline Mode",
+      "offline"
+    );
   }
 
   function updateStatus(status, message, mode) {
