@@ -1,7 +1,11 @@
 class AIEngine {
   constructor() {
-    this.rewriterInstance = null;
-    this.summarizerInstance = null;
+    this.promptSession = null;
+    this.promptQueue = Promise.resolve();
+    this.promptOptions = {
+      expectedInputs: [{ type: "text", languages: ["en"] }],
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
+    };
     this.isDownloading = false;
     this.downloadAttempted = false;
     this.offlineMode = false;
@@ -368,44 +372,15 @@ class AIEngine {
   }
 
   isChromeAIAvailable() {
-    return "Rewriter" in self || "ai" in self;
+    return typeof LanguageModel !== "undefined";
   }
 
-  async monitorDownloadProgress() {
-    if (!this.isChromeAIAvailable()) return;
-    if (this.downloadProgressInterval) {
-      clearInterval(this.downloadProgressInterval);
-    }
-    try {
-      this.downloadProgressInterval = setInterval(async () => {
-        try {
-          const availability = await Rewriter.availability();
+  async runPrompt(prompt) {
+    if (!this.promptSession) return null;
 
-          if (availability === "available") {
-            console.log("Download completed!");
-            this.isDownloading = false;
-            this.offlineMode = false;
-            clearInterval(this.downloadProgressInterval);
-            this.downloadProgressInterval = null;
-          } else if (availability === "downloading") {
-            console.log("Download in progress...");
-            clearInterval(this.downloadProgressInterval);
-            this.downloadProgressInterval = null;
-          }
-        } catch (error) {
-          console.error("Error checking availability:", error);
-        }
-      }, 2000);
-
-      setTimeout(() => {
-        if (this.downloadProgressInterval) {
-          clearInterval(this.downloadProgressInterval);
-          this.downloadProgressInterval = null;
-        }
-      }, 300000);
-    } catch (error) {
-      console.error("Download monitoring error:", error);
-    }
+    const task = this.promptQueue.then(() => this.promptSession.prompt(prompt));
+    this.promptQueue = task.catch(() => null);
+    return task;
   }
 
   async speakSuggestion(text) {
@@ -446,123 +421,100 @@ class AIEngine {
     await this.loadExpanderPreferences();
 
     if (!this.isChromeAIAvailable()) {
-      console.log("AI APIs not available in this browser");
+      console.log("Chrome Prompt API is not available in this context");
       this.offlineMode = true;
       return false;
     }
 
     try {
-      if ("Rewriter" in self) {
-        const availability = await Rewriter.availability();
-        console.log("Rewriter availability:", availability);
+      const availability = await LanguageModel.availability(this.promptOptions);
+      console.log("Prompt API availability:", availability);
 
-        if (availability === "unavailable") {
-          console.log("Rewriter API is unavailable");
-          this.offlineMode = true;
-        } else {
-          if (availability === "downloadable" && !this.downloadAttempted) {
-            console.log("AI model needs download - triggering...");
-            this.isDownloading = true;
-            this.downloadAttempted = true;
-            this.monitorDownloadProgress();
-          }
+      if (availability === "unavailable") {
+        this.offlineMode = true;
+        return false;
+      }
 
-          console.log("Creating Rewriter instance...");
-          this.rewriterInstance = await Rewriter.create({
-            outputLanguage: "en",
-            expectedInputLanguages: ["en"],
-            expectedContextLanguages: ["en"],
+      this.isDownloading = availability === "downloading" ||
+        availability === "downloadable";
+
+      console.log("Creating Chrome Prompt API session...");
+      this.promptSession = await LanguageModel.create({
+        ...this.promptOptions,
+        monitor: (monitor) => {
+          monitor.addEventListener("downloadprogress", (event) => {
+            console.log("AI model download:", Math.round(event.loaded * 100) + "%");
           });
+        },
+      });
 
-          console.log("Rewriter initialized successfully");
-          const finalAvailability = await Rewriter.availability();
-
-          if (finalAvailability === "available") {
-            this.isDownloading = false;
-            this.offlineMode = false;
-          } else if (finalAvailability === "downloading") {
-            this.isDownloading = true;
-            this.offlineMode = true;
-          }
-        }
-      }
-
-      if ("ai" in self && self.ai.summarizer) {
-        try {
-          const summarizerAvailability =
-            await self.ai.summarizer.capabilities();
-          if (summarizerAvailability.available === "readily") {
-            this.summarizerInstance = await self.ai.summarizer.create();
-            console.log("Summarizer initialized successfully");
-          }
-        } catch (error) {
-          console.log("Summarizer not available:", error);
-        }
-      }
-
+      this.isDownloading = false;
+      this.offlineMode = false;
+      console.log("Chrome Prompt API initialized successfully");
       return true;
     } catch (error) {
-      console.error("Failed to initialize AI:", error);
+      console.error("Failed to initialize Chrome Prompt API:", error);
+      this.promptSession = null;
+      this.isDownloading = false;
       this.offlineMode = true;
       return false;
     }
   }
 
   async getAISuggestions(text, tone = null) {
-    if (!this.rewriterInstance || this.isDownloading) return null;
+    if (!this.promptSession || this.isDownloading) return null;
+
     const selectedTone = tone || this.currentWritingStyle;
     const toneConfig = this.writingStyleConfig[selectedTone];
+    if (!toneConfig) return null;
 
     try {
-      const availability = await Rewriter.availability();
-      if (availability !== "available") return null;
+      const prompt = [
+        "You are Refyne, a careful writing assistant.",
+        toneConfig.prompt,
+        "Preserve the original meaning, facts, names, and intent. Do not add claims or explanations.",
+        "Return only the rewritten text, without quotation marks or commentary.",
+        "",
+        "Text to rewrite:",
+        text,
+      ].join("\n");
 
-      console.log(
-        "Getting AI suggestions with tone:",
-        selectedTone,
-        text.substring(0, 50) + "..."
-      );
-
-      const result = await this.rewriterInstance.rewrite(text, {
-        context: toneConfig.prompt,
-      });
-
+      const result = await this.runPrompt(prompt);
       if (!result || result.trim() === text.trim()) return null;
 
       return {
         original: text,
-        corrected: result,
+        corrected: result.trim(),
         reason: `${toneConfig.name} version`,
         source: "ai",
         tone: selectedTone,
         toneName: toneConfig.name,
       };
-    } catch (err) {
-      console.error("Rewriter API error:", err);
+    } catch (error) {
+      console.error("Chrome Prompt API writing error:", error);
       return null;
     }
   }
 
   async summarizeText(text) {
-    if (!text || text.length < 100) return null;
+    if (!text || text.length < 100 || !this.promptSession) return null;
 
-    if (this.summarizerInstance) {
-      try {
-        const summary = await this.summarizerInstance.summarize(text, {
-          type: "key-points",
-          format: "plain-text",
-          length: "medium",
-        });
+    try {
+      const prompt = [
+        "Summarize the following webpage content into clear, useful key points.",
+        "Keep the summary concise, preserve important facts and numbers, and do not invent information.",
+        "Use plain text with short bullet points.",
+        "",
+        "Webpage content:",
+        text,
+      ].join("\n");
 
-        if (summary && summary.trim()) {
-          return summary;
-        }
-      } catch (error) {
-        console.error("Summarizer API error:", error);
-      }
+      const summary = await this.runPrompt(prompt);
+      return summary && summary.trim() ? summary.trim() : null;
+    } catch (error) {
+      console.error("Chrome Prompt API summarization error:", error);
+      return null;
     }
-
-    return null;
   }
 
   applyBasicToneAdjustments(text, tone) {
@@ -652,47 +604,42 @@ class AIEngine {
     if (!this.isChromeAIAvailable()) {
       return {
         status: "unavailable",
-        message: "AI API Not Available",
+        message: "Chrome AI API Not Available",
         offline: true,
         mode: "offline",
       };
     }
 
     try {
-      const availability = await Rewriter.availability();
-
-      let message = "";
-      let mode = "ai";
-      switch (availability) {
-        case "available":
-          message = "AI Model Ready";
-          mode = "ai";
-          break;
-        case "downloadable":
-          message = "AI Model Needs Download";
-          mode = "offline";
-          break;
-        case "downloading":
-          message = "Downloading AI Model";
-          mode = "offline";
-          break;
-        case "unavailable":
-        default:
-          message = "AI Model Unavailable";
-          mode = "offline";
-          break;
+      const availability = await LanguageModel.availability(this.promptOptions);
+      if (this.promptSession && !this.isDownloading) {
+        return {
+          status: "available",
+          message: "AI Model Ready",
+          offline: false,
+          mode: "ai",
+        };
       }
+
+      const messages = {
+        available: "AI Model Ready - Initializing",
+        downloadable: "AI Model Needs Download",
+        downloading: "Downloading AI Model",
+        unavailable: "AI Model Unavailable",
+      };
+      const ready = availability === "available" && !!this.promptSession;
 
       return {
         status: availability,
-        message: message,
-        offline: mode === "offline",
-        mode: mode,
+        message: ready ? "AI Model Ready" : (messages[availability] || "AI Model Unavailable"),
+        offline: !ready,
+        mode: ready ? "ai" : "offline",
       };
     } catch (error) {
+      console.error("Prompt API status check failed:", error);
       return {
         status: "unavailable",
-        message: "Error Checking Status",
+        message: "Error Checking AI Status",
         offline: true,
         mode: "offline",
       };
@@ -704,9 +651,7 @@ class AIEngine {
   }
 
   isAIAvailable() {
-    return (
-      !this.offlineMode && !this.isDownloading && this.rewriterInstance !== null
-    );
+    return !this.offlineMode && !this.isDownloading && this.promptSession !== null;
   }
 }
 
