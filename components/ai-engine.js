@@ -371,10 +371,10 @@ class AIEngine {
     };
   }
 
-  isChromeAIAvailable() {
-    return typeof LanguageModel !== "undefined";
-  }
-
+isChromeAIAvailable() {
+    return typeof window !== "undefined" &&
+           typeof window.LanguageModel === "function";
+}
   async runPrompt(prompt) {
     if (!this.promptSession) return null;
 
@@ -427,7 +427,7 @@ class AIEngine {
     }
 
     try {
-      const availability = await LanguageModel.availability(this.promptOptions);
+      const availability = await window.LanguageModel.availability(this.promptOptions);
       console.log("Prompt API availability:", availability);
 
       if (availability === "unavailable") {
@@ -439,7 +439,7 @@ class AIEngine {
         availability === "downloadable";
 
       console.log("Creating Chrome Prompt API session...");
-      this.promptSession = await LanguageModel.create({
+      this.promptSession = await window.LanguageModel.create({
         ...this.promptOptions,
         outputLanguage: "en",
         monitor: (monitor) => {
@@ -612,7 +612,7 @@ class AIEngine {
     }
 
     try {
-      const availability = await LanguageModel.availability(this.promptOptions);
+      const availability = await window.LanguageModel.availability(this.promptOptions);
       if (this.promptSession && !this.isDownloading) {
         return {
           status: "available",

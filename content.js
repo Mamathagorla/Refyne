@@ -265,34 +265,81 @@ async function init() {
     document.addEventListener("scroll", hideTooltipOnScroll, true);
 }
 
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === 'getAIStatus') {
+        (async () => {
+            try {
+                if (!aiEngine) {
+                    await init();
+                }
+
+                const status = await aiEngine.getStatus();
+                sendResponse(status);
+            } catch (error) {
+                console.error("AI status error:", error);
+                sendResponse({
+                    status: "unavailable",
+                    message: "Unable to check AI status",
+                    mode: "offline"
+                });
+            }
+        })();
+
+        return true;
+    }
+
+    if (request.action === 'summarizePage') {
+        (async () => {
+            try {
+                if (!aiEngine) {
+                    await init();
+                }
+
+                const result = await summarizePage();
+                sendResponse(result);
+            } catch (error) {
+                console.error("Page summarization error:", error);
+                sendResponse({
+                    error: "Unable to summarize this page. Please try again."
+                });
+            }
+        })();
+
+        return true;
+    }
+
     if (request.action === 'enabledStateChanged') {
         isEnabled = request.enabled;
-        if (!isEnabled) {
+
+        if (!isEnabled && tooltipManager && aiEngine) {
             tooltipManager.hide();
             aiEngine.stopSpeaking();
         }
-        tooltipManager.showStatus(
-            isEnabled ? "Refyne enabled" : "Refyne disabled", 
-            isEnabled ? "success" : "warning"
-        );
-        setTimeout(() => tooltipManager.hideStatus(), 2000);
+
+        if (tooltipManager) {
+            tooltipManager.showStatus(
+                isEnabled ? "Refyne enabled" : "Refyne disabled",
+                isEnabled ? "success" : "warning"
+            );
+            setTimeout(() => tooltipManager.hideStatus(), 2000);
+        }
     }
-    
+
     if (request.action === 'showTextInsights' && request.text) {
-        const insights = textAnalyzer.analyzeText(request.text);
-        tooltipManager.showInsightsOnly(request.text, insights);
+        if (textAnalyzer && tooltipManager) {
+            const insights = textAnalyzer.analyzeText(request.text);
+            tooltipManager.showInsightsOnly(request.text, insights);
+        }
     }
-    
-    if (request.action === 'getAIStatus') {
-        aiEngine.getStatus().then(status => sendResponse(status));
-        return true;
-    }
-    if (request.action === 'reloadExpanderSettings') {
+
+    if (request.action === 'reloadExpanderSettings' && aiEngine) {
         aiEngine.loadExpanderPreferences();
-      }
-    if (request.action === 'checkText' && request.text) {
+    }
+
+    if (request.action === 'checkText' && request.text && aiEngine && tooltipManager) {
         tooltipManager.showStatus("Checking selected text...", "info");
+
         aiEngine.getSuggestions(request.text).then(suggestion => {
             if (suggestion) {
                 tooltipManager.showCenteredSuggestion(suggestion, request.text);
@@ -300,16 +347,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 tooltipManager.showStatus("No suggestions available", "info");
                 setTimeout(() => tooltipManager.hideStatus(), 3000);
             }
+        }).catch(error => {
+            console.error("Text checking error:", error);
         });
-    }
-    
-    if (request.action === 'summarizePage') {
-        summarizePage().then(result => {
-            sendResponse(result);
-        });
-        return true;
     }
 });
+
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

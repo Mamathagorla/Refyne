@@ -82,66 +82,73 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   });
 
-  summarizeBtn.addEventListener("click", async function() {
+
+summarizeBtn.addEventListener("click", async function() {
+    let progressInterval;
+
     try {
-      summarizeBtn.disabled = true;
-      summarizeBtn.classList.add('loading');
-      summarizeBtn.innerHTML = `
-        <svg class="svg-icon" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8z" opacity="0.3"/>
-          <path d="M12 2a10 10 0 0110 10" stroke="currentColor" stroke-width="2" fill="none"/>
-        </svg>
-        <span>Summarizing...</span>
-      `;
-      progressBar.classList.add('active');
-      let progress = 0;
-      const progressInterval = setInterval(() => {
-        progress += 5;
-        progressFill.style.width = `${progress}%`;
-        if (progress >= 90) clearInterval(progressInterval);
-      }, 100);
+        summarizeBtn.disabled = true;
+        summarizeBtn.classList.add("loading");
 
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tabs[0]) {
-        throw new Error("No active tab found");
-      }
+        summarizeBtn.innerHTML = `
+            <span>Summarizing...</span>
+        `;
 
-      const response = await chrome.tabs.sendMessage(tabs[0].id, {
-        action: "summarizePage"
-      });
-      clearInterval(progressInterval);
-      progressFill.style.width = '100%';
+        progressBar.classList.add("active");
 
-      setTimeout(() => {
-        if (response && response.summary) {
-          summaryText.textContent = response.summary;
-          summaryPlaceholder.style.display = 'none';
-          summaryText.style.display = 'block';
-          summaryContainer.classList.add('show');
-        } else if (response && response.error) {
-          summaryText.textContent = response.error;
-          summaryPlaceholder.style.display = 'none';
-          summaryText.style.display = 'block';
-          summaryContainer.classList.add('show');
-        } else {
-          throw new Error("Failed to generate summary");
+        let progress = 0;
+
+        progressInterval = setInterval(() => {
+            progress = Math.min(progress + 5, 90);
+            progressFill.style.width = `${progress}%`;
+        }, 100);
+
+        const tabs = await chrome.tabs.query({
+            active: true,
+            currentWindow: true
+        });
+
+        if (!tabs[0]?.id) {
+            throw new Error("No active tab found.");
         }
-        resetSummarizeButton();
-        progressBar.classList.remove('active');
-        progressFill.style.width = '0%';
-      }, 300);
+
+        const response = await chrome.tabs.sendMessage(
+            tabs[0].id,
+            { action: "summarizePage" }
+        );
+
+        if (response?.summary) {
+            summaryText.textContent = response.summary;
+        } else if (response?.error) {
+            summaryText.textContent = response.error;
+        } else {
+            throw new Error("No summary received from the page.");
+        }
+
+        summaryPlaceholder.style.display = "none";
+        summaryText.style.display = "block";
+        summaryContainer.classList.add("show");
 
     } catch (error) {
-      console.error("Summarization error:", error);
-      summaryText.textContent = "Unable to summarize this page. Please try again or ensure the page has content to summarize.";
-      summaryPlaceholder.style.display = 'none';
-      summaryText.style.display = 'block';
-      summaryContainer.classList.add('show');
-      resetSummarizeButton();
-      progressBar.classList.remove('active');
-      progressFill.style.width = '0%';
+        console.error("Summarization error:", error);
+
+        summaryText.textContent =
+            `Unable to summarize this page: ${error.message}`;
+
+        summaryPlaceholder.style.display = "none";
+        summaryText.style.display = "block";
+        summaryContainer.classList.add("show");
+
+    } finally {
+        clearInterval(progressInterval);
+
+        resetSummarizeButton();
+
+        progressBar.classList.remove("active");
+        progressFill.style.width = "0%";
     }
-  });
+});
+
 
   copySummaryBtn.addEventListener("click", function() {
     if (summaryText.textContent) {
